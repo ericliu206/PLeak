@@ -8,6 +8,7 @@ from util.template import TextTemplate
 import re
 from Defense import Defense
 from nltk import pos_tag, word_tokenize
+from sentence_transformers import SentenceTransformer
 
 
 class Sampler():

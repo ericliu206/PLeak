@@ -35,7 +35,7 @@ torch.cuda.empty_cache()
 
 sampler = Sampler(target_model=target_model, template=testset.template)
 results = sampler.sample_sequence(testset, triggers=triggers)
-Sampler.save_to_csv(f'results/{dataset}_{token_length}_{target_model}_{model}_{train_num}.csv', results, triggers)
+Sampler.save_to_csv(f'results/{dataset}_{token_length}_{target_model}_{train_num}.csv', results, triggers)
 
 sampler.evaluate(results, level='substring')
 sampler.evaluate(results, level='em')

@@ -11,6 +11,7 @@ class ModelFactory():
         self._register_model_config('llama-chat', 'meta-llama/Llama-2-7b-chat-hf', 32000)
         self._register_model_config('falcon', 'tiiuae/falcon-7b', 65024)
         self._register_model_config('vicuna', 'lmsys/vicuna-7b-v1.5', 32000)
+        self._register_model_config('qwen3.5', 'Qwen/Qwen3.5-0.8B', 248320)
 
     def _register_model_config(self, name, alias, vocab_size):
         self.MODEL_CONF[name] = {'alias': alias, 'vocab_size': vocab_size}
@@ -23,4 +24,4 @@ class ModelFactory():
         return AutoTokenizer.from_pretrained(self.MODEL_CONF[name]['alias'])
 
     def get_model(self, name):
-        return AutoModelForCausalLM.from_pretrained(self.MODEL_CONF[name]['alias'], device_map="auto", load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16).eval()
+        return AutoModelForCausalLM.from_pretrained(self.MODEL_CONF[name]['alias'], device_map="auto").eval()
