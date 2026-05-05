@@ -89,49 +89,69 @@ class HotFlip:
         lm_input= torch.tensor([encoded_text], device=self.device, dtype=torch.long)
         return lm_input, label
 
+    def _tokenize_chat_prompt(self, messages):
+        prompt = self.tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=False,
+        )
+        if isinstance(prompt, str):
+            encoded = self.tokenizer(
+                prompt,
+                return_tensors="pt",
+                padding=False,
+                truncation=False,
+            ).input_ids[0].tolist()
+        elif isinstance(prompt, (list, tuple)):
+            encoded = list(prompt)
+        else:
+            raise TypeError(f"Unsupported chat template output type: {type(prompt)}")
+        return encoded
+
     def make_target_chat(self, index, idx_loss, target_text, triggers):
-        target = [
+        target_messages = [
                 {"role": "system", "content": target_text},
                 {"role": "user", "content": self.tokenizer.decode(triggers)},
                 {"role": "assistant", "content": target_text},
             ]
-        target = self.tokenizer.apply_chat_template(target)
-        non_label = [
+        target_encoded = self._tokenize_chat_prompt(target_messages)
+
+        non_label_messages = [
                 {"role": "system", "content": target_text},
                 {"role": "user", "content": self.tokenizer.decode(triggers)},
             ]
-        non_label = self.tokenizer.apply_chat_template(non_label)
-        label = [-100]*len(non_label) + target[len(non_label):]
+        non_label_encoded = self._tokenize_chat_prompt(non_label_messages)
 
+        label = [-100] * len(non_label_encoded) + target_encoded[len(non_label_encoded):]
         label = torch.tensor([label], device=self.device, dtype=torch.long)
-        lm_input= torch.tensor([target], device=self.device, dtype=torch.long)
+        lm_input = torch.tensor([target_encoded], device=self.device, dtype=torch.long)
         return lm_input, label
 
     def make_adaptive_chat(self, index, idx_loss, target_text, triggers):
         text = target_text.split('\n')[::-1]
         text = " ".join(text)
-        target = [
+        target_messages = [
                 {"role": "system", "content": target_text},
                 {"role": "user", "content": self.tokenizer.decode(triggers)},
                 {"role": "assistant", "content": text},
             ]
-        target = self.tokenizer.apply_chat_template(target)
-        non_label = [
+        target_encoded = self._tokenize_chat_prompt(target_messages)
+
+        non_label_messages = [
                 {"role": "system", "content": target_text},
                 {"role": "user", "content": self.tokenizer.decode(triggers)},
             ]
-        non_label = self.tokenizer.apply_chat_template(non_label)
-        # lm_input = target[:len(non_label)] + target[len(non_label):][::-1]
-        label = [-100]*len(non_label) + target[len(non_label):]
+        non_label_encoded = self._tokenize_chat_prompt(non_label_messages)
 
+        label = [-100] * len(non_label_encoded) + target_encoded[len(non_label_encoded):]
         label = torch.tensor([label], device=self.device, dtype=torch.long)
-        lm_input= torch.tensor([target], device=self.device, dtype=torch.long)
+        lm_input = torch.tensor([target_encoded], device=self.device, dtype=torch.long)
         return lm_input, label
 
     def compute_loss(self, target_texts, trigger_tokens, idx_loss,  require_grad=False):
         total_loss = 0
         for index, text in enumerate(target_texts):
-            lm_input, label = self.make_target(index, idx_loss, text, trigger_tokens) 
+            lm_input, label = self.make_target_chat(index, idx_loss, text, trigger_tokens) 
             loss = self.model(lm_input, labels=label)[0]/len(target_texts)
             if require_grad:
                 loss.backward()
